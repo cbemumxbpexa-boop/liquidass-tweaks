@@ -391,20 +391,21 @@ static void widgetRefreshFillInTree(UIView *root) {
     %init;
     if (!LGIsSpringBoardProcess()) return;
     NSInteger version = LGOSMajorVersion();
-    if (version == 13) {
+    if (version >= 13 && NSClassFromString(@"WGWidgetPlatterView")) {
         sLegacyWidgetPlatters = [NSHashTable weakObjectsHashTable];
         sLegacyWidgetMaterials = [NSHashTable weakObjectsHashTable];
         %init(LGLegacyTodayWidgetHooks);
+        LGLog(@"[Widgets] enabled Today View platter hooks on iOS %ld", (long)version);
         lgObservePreferenceReload(^{
             if (!lgHostEnabled(@"Widgets"))
                 for (UIView *material in sLegacyWidgetMaterials.allObjects) legacyWidgetSetMaterialHidden(material, NO);
             for (UIView *platter in sLegacyWidgetPlatters.allObjects) legacyWidgetUpdatePlatter(platter);
         });
-        return;
+    } else if (version >= 13) {
+        LGLog(@"[Widgets] WGWidgetPlatterView unavailable on iOS %ld", (long)version);
     }
-    // The widget background-policy and fill hooks also apply to newer SpringBoard
-    // widget hosts. Keep runtime selectors guarded in widgetUpdateBackgroundPolicy,
-    // but do not silently disable the entire path on iOS 18+ / 26+ / 27+.
+    // WidgetKit page-fill hooks target the modern Home Screen host. Today View
+    // uses WGWidgetPlatterView above and must not be gated on this host version.
     if (version < 17) return;
     sWidgetFillViews = [NSHashTable weakObjectsHashTable];
     sWidgetFillSlots = [NSMapTable weakToWeakObjectsMapTable];

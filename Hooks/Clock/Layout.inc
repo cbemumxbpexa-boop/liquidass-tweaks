@@ -683,13 +683,15 @@ static void LGClockUpdateTime(UIView *timeView) {
 @interface LGClockLayoutDriver : NSObject
 @property (nonatomic, strong) CADisplayLink *displayLink;
 @property (nonatomic) CFTimeInterval deadline;
+@property (nonatomic) BOOL extendedGlassRetry;
 - (void)start;
 @end
 
 @implementation LGClockLayoutDriver
 - (void)start {
-    self.deadline = CACurrentMediaTime() + 0.35;
     if (self.displayLink) return;
+    self.deadline = CACurrentMediaTime() + 0.35;
+    self.extendedGlassRetry = NO;
     self.displayLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(tick:)];
     NSInteger screenFPS = LGMainScreen().maximumFramesPerSecond ?: 60;
     NSInteger maximum = MIN(screenFPS, MAX(1, LG_prefInteger(@"Clock.FPS", screenFPS)));
@@ -701,6 +703,7 @@ static void LGClockUpdateTime(UIView *timeView) {
 - (void)tick:(CADisplayLink *)link {
     BOOL visible = NO;
     BOOL animating = NO;
+    BOOL glassPending = NO;
     NSMutableSet *editors = [NSMutableSet set];
     for (UIView *timeView in LGClockTimeViews().allObjects) {
         UIViewController *editor = LGClockEditorController(timeView);
@@ -717,7 +720,21 @@ static void LGClockUpdateTime(UIView *timeView) {
         visible = YES;
         LGClockUpdateTime(timeView);
         LGClockArtworkState *artwork = objc_getAssociatedObject(timeView, kLGClockArtworkStateKey);
+        LGClockReplacementTimeView *replacement = objc_getAssociatedObject(timeView, kLGClockReplacementTimeKey);
         animating |= artwork.animating;
+        if (!artwork.compact && replacement && !replacement.glass.fieldReady) glassPending = YES;
+    }
+    if (glassPending && !animating && !self.extendedGlassRetry) {
+        // Backboardd can take several seconds to register the custom filter on a cold start.
+        // Keep checking at a low rate instead of permanently leaving the native clock visible.
+        self.extendedGlassRetry = YES;
+        self.deadline = link.timestamp + 6.0;
+        NSInteger retryFPS = MIN(8, MAX(1, (NSInteger)(LGMainScreen().maximumFramesPerSecond ?: 60)));
+        self.displayLink.preferredFramesPerSecond = retryFPS;
+        if (@available(iOS 15.0, *))
+            self.displayLink.preferredFrameRateRange = CAFrameRateRangeMake(1, retryFPS, retryFPS);
+    } else if (!glassPending && self.extendedGlassRetry && !animating) {
+        self.deadline = link.timestamp;
     }
     LGClockUpdateLegacyNotificationInsets();
     if (!visible || (!animating && link.timestamp >= self.deadline)) {
