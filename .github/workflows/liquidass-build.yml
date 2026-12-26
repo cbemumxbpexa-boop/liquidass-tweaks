@@ -32,10 +32,9 @@ jobs:
       - name: Download iOS SDKs
         if: steps.cache-sdks.outputs.cache-hit != 'true'
         run: |
-          curl -L --fail -o sdks.zip https://github.com/theos/sdks/archive/refs/heads/master.zip
-          unzip -q sdks.zip
+          git clone --depth 1 https://github.com/theos/sdks.git sdks-repo
           mkdir -p theos/sdks
-          mv sdks-master/*.sdk theos/sdks/
+          cp -a sdks-repo/*.sdk theos/sdks/
       - name: Configure Theos
         run: echo "THEOS=$GITHUB_WORKSPACE/theos" >> "$GITHUB_ENV"
       - name: Install build tools
