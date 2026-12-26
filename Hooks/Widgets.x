@@ -402,7 +402,10 @@ static void widgetRefreshFillInTree(UIView *root) {
         });
         return;
     }
-    if (version != 17) return;
+    // The widget background-policy and fill hooks also apply to newer SpringBoard
+    // widget hosts. Keep runtime selectors guarded in widgetUpdateBackgroundPolicy,
+    // but do not silently disable the entire path on iOS 18+ / 26+ / 27+.
+    if (version < 17) return;
     sWidgetFillViews = [NSHashTable weakObjectsHashTable];
     sWidgetFillSlots = [NSMapTable weakToWeakObjectsMapTable];
     %init(LGWidgetPageFillHooks);
