@@ -2,7 +2,7 @@ name: LiquidAss macOS build
 
 on:
   push:
-    branches: [main, liquidass-main-clean]
+    branches: [main, liquidass-main-clean, 'fix/**']
   workflow_dispatch:
 
 jobs:
