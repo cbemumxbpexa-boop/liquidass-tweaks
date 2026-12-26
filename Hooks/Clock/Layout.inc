@@ -656,23 +656,26 @@ static void LGClockUpdateTime(UIView *timeView) {
                                                                   timeView.traitCollection);
     CGFloat perceivedLuminance = 0.2126 * clockComponents[0].doubleValue +
         0.7152 * clockComponents[1].doubleValue + 0.0722 * clockComponents[2].doubleValue;
-    // Keep the wallpaper-derived glass color, but add a restrained opposite-tone
-    // edge so the digits remain legible over similarly colored wallpaper.
+    // A heavy outline can turn a glass clock into an opaque-looking glyph.
+    // Keep contrast subtle so the wallpaper-derived refraction remains visible.
     UIColor *contrastEdge = perceivedLuminance > 0.48
-        ? [UIColor colorWithWhite:0.0 alpha:0.78]
-        : [UIColor colorWithWhite:1.0 alpha:0.82];
+        ? [UIColor colorWithWhite:0.0 alpha:0.32]
+        : [UIColor colorWithWhite:1.0 alpha:0.38];
     shape.strokeColor = contrastEdge.CGColor;
-    shape.lineWidth = 2.0;
+    shape.lineWidth = 1.0;
     shape.lineJoin = kCALineJoinRound;
     [(dateOwner ?: timeView) bringSubviewToFront:replacement];
-    LGClockLogColorProbe(timeView, @"apply", [NSString stringWithFormat:@"clock=%@ glassHidden=%d fieldReady=%d",
-        LGClockColorComponents(clockColor, timeView.traitCollection), replacement.glass.hidden, replacement.glass.fieldReady]);
     if (!artworkSolid) [replacement.glass ensureFieldOwnership];
-    shape.fillColor = artworkSolid ? UIColor.whiteColor.CGColor : (replacement.glass.fieldReady
-        ? UIColor.clearColor.CGColor : [UIColor colorWithWhite:1.0 alpha:0.25].CGColor);
+    BOOL glassReady = replacement.glass.fieldReady;
+    LGClockLogColorProbe(timeView, @"apply", [NSString stringWithFormat:@"clock=%@ glassHidden=%d fieldReady=%d nativeFallback=%d",
+        LGClockColorComponents(clockColor, timeView.traitCollection), replacement.glass.hidden, glassReady, !glassReady]);
+    // Do not paint a white translucent silhouette when the refraction capture is
+    // still warming up. Preserve the native wallpaper-aware clock until glass is ready.
+    shape.fillColor = artworkSolid ? UIColor.whiteColor.CGColor : UIColor.clearColor.CGColor;
+    replacement.glass.hidden = artworkSolid || !glassReady;
     replacement.hidden = !artworkSolid || timeView.hidden;
-    label.hidden = YES;
-    if (legacy) nativeTime.hidden = YES;
+    label.hidden = artworkSolid || glassReady;
+    if (legacy) nativeTime.hidden = artworkSolid || glassReady;
     [CATransaction commit];
     if (legacy) LGClockUpdateLiteEditor();
 }
