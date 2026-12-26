@@ -1,8 +1,11 @@
 .theos/
 packages/
-obj/
-*.deb
-*.dylib
 .DS_Store
-push.sh
-preflight.sh
+.git-pr/*
+*.log
+*.txt
+install.exp
+deploy.sh
+devbuild.sh
+docs/
+vendor/LiquidAssBackboardd/simulator/

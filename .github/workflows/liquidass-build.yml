@@ -2,7 +2,7 @@ name: LiquidAss macOS build
 
 on:
   push:
-    branches: [liquidass-clock-contrast]
+    branches: [main, liquidass-main-clean]
   workflow_dispatch:
 
 jobs:
@@ -42,11 +42,10 @@ jobs:
           brew install ldid make
           echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
       - name: Build ${{ matrix.scheme }}
-        working-directory: liquidass
         run: ./release.sh modern "${{ matrix.scheme }}" a3 c1
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
           name: liquidass-${{ matrix.scheme }}-deb
-          path: liquidass/packages/modern/*.deb
+          path: packages/modern/*.deb
           if-no-files-found: error
