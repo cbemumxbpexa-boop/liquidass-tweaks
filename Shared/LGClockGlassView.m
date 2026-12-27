@@ -408,8 +408,8 @@ static BOOL LGClockPosterSlots[LG_CLOCK_POSTER_SLOTS];
 }
 
 - (BOOL)fieldReady {
-    return _firstGeneration && [self ownsField] && _glass.lgFilterAttached &&
-        __atomic_load_n(&_mapping->consumedGeneration, __ATOMIC_ACQUIRE) >= _firstGeneration;
+    if (!_firstGeneration || ![self ownsField] || !_glass.lgFilterAttached || !LGClockFieldValid(_mapping)) return NO;
+    return __atomic_load_n(&_mapping->generation, __ATOMIC_ACQUIRE) >= _firstGeneration;
 }
 
 - (void)invalidateField {

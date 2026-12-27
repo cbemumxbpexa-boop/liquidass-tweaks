@@ -18,6 +18,9 @@ static void *kWidgetGlassKey = &kWidgetGlassKey;
 @property (nonatomic, readonly) BOOL canAppearInSecureEnvironment;
 @end
 
+@interface WGWidgetListItemViewController : UIViewController
+@end
+
 @interface UIViewController (LGWidgets)
 + (UIViewController *)viewControllerForView:(UIView *)view;
 @end
@@ -180,6 +183,40 @@ static void legacyWidgetUpdatePlatter(UIView *platter) {
 - (void)layoutSubviews {
     %orig;
     legacyWidgetUpdatePlatter((UIView *)self);
+}
+%end
+%end
+
+static void legacyWidgetRefreshTodayList(UIViewController *controller, NSString *reason) {
+    UIView *root = controller.view;
+    if (!root) return;
+    NSMutableArray<UIView *> *pending = [NSMutableArray arrayWithObject:root];
+    NSUInteger checked = 0, matched = 0;
+    Class platterClass = NSClassFromString(@"WGWidgetPlatterView");
+    while (pending.count && checked < 512) {
+        UIView *view = pending.lastObject;
+        [pending removeLastObject];
+        checked++;
+        if (platterClass && [view isKindOfClass:platterClass]) {
+            legacyWidgetUpdatePlatter(view);
+            matched++;
+            continue;
+        }
+        [pending addObjectsFromArray:view.subviews];
+    }
+    LGLog(@"[Widgets] Today list %@ controller=%@ views=%lu platters=%lu", reason,
+          NSStringFromClass(controller.class), (unsigned long)checked, (unsigned long)matched);
+}
+
+%group LGLegacyTodayListControllerHooks
+%hook WGWidgetListItemViewController
+- (void)viewDidLayoutSubviews {
+    %orig;
+    legacyWidgetRefreshTodayList(self, @"layout");
+}
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    legacyWidgetRefreshTodayList(self, @"appear");
 }
 %end
 %end
@@ -395,6 +432,13 @@ static void widgetRefreshFillInTree(UIView *root) {
         sLegacyWidgetPlatters = [NSHashTable weakObjectsHashTable];
         sLegacyWidgetMaterials = [NSHashTable weakObjectsHashTable];
         %init(LGLegacyTodayWidgetHooks);
+        Class todayListClass = NSClassFromString(@"WGWidgetListItemViewController");
+        if (todayListClass) {
+            %init(LGLegacyTodayListControllerHooks, WGWidgetListItemViewController = todayListClass);
+            LGLog(@"[Widgets] enabled Today list controller hooks class=%@", NSStringFromClass(todayListClass));
+        } else {
+            LGLog(@"[Widgets] Today list controller class unavailable");
+        }
         LGLog(@"[Widgets] enabled Today View platter hooks on iOS %ld", (long)version);
         lgObservePreferenceReload(^{
             if (!lgHostEnabled(@"Widgets"))
