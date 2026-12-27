@@ -18,3 +18,9 @@
 - 对 WGWidgetListItemViewController 增加运行时 hook；布局/出现后扫描其子树并刷新 WGWidgetPlatterView，补充 Today/最左侧页面宿主入口并写入诊断日志。
 - 使用源内参考包的类名线索；不改 RWB 白名单默认值，不将参考包二进制直接移植。
 - 真机验证必须分别检查锁屏时钟、锁屏左滑和主屏最左侧 widget。
+
+## 0.1.2b5 clock-stretch-today-hosts
+
+- 修复锁屏时钟在下滑时重复套用 presentation/model 缩放、字高被纵向拉伸的问题；字体设计高度固定，随可用空间只做等比缩放。
+- 降低时钟玻璃的整块高斯模糊与灰色着色，恢复折射本体。
+- 补充 Today/最左侧 Widget 的 WGWidgetListViewController、WGWidgetListScrollView / _WGWidgetListScrollView 运行时入口与 platter 注入日志。

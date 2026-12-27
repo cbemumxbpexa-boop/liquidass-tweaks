@@ -21,6 +21,15 @@ static void *kWidgetGlassKey = &kWidgetGlassKey;
 @interface WGWidgetListItemViewController : UIViewController
 @end
 
+@interface WGWidgetListViewController : UIViewController
+@end
+
+@interface WGWidgetListScrollView : UIScrollView
+@end
+
+@interface _WGWidgetListScrollView : UIScrollView
+@end
+
 @interface UIViewController (LGWidgets)
 + (UIViewController *)viewControllerForView:(UIView *)view;
 @end
@@ -167,7 +176,14 @@ static void legacyWidgetUpdatePlatter(UIView *platter) {
         CGFloat nativeRadius = ((CGFloat (*)(id, SEL))objc_msgSend)(platter, radiusGetter);
         if (nativeRadius > 0.0) radius = nativeRadius;
     }
-    if (!widgetInstallGlass(platter, radius)) return;
+    LGLiveBackdropView *installedGlass = widgetInstallGlass(platter, radius);
+    static void *platterLoggedKey = &platterLoggedKey;
+    if (!objc_getAssociatedObject(platter, platterLoggedKey)) {
+        objc_setAssociatedObject(platter, platterLoggedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        LGLog(@"[Widgets] platter update class=%@ frame=%@ content=%@ radius=%.1f glass=%d window=%p", NSStringFromClass(platter.class),
+              NSStringFromCGRect(platter.bounds), content ? NSStringFromClass(content.class) : @"nil", radius, installedGlass != nil, platter.window);
+    }
+    if (!installedGlass) return;
     legacyWidgetSetPlatterMaterials(platter, content, YES, 0);
     for (UIView *view in [LGAncestorOfClass(platter, NSClassFromString(@"_WGWidgetListScrollView")) superview].subviews)
         if ([view isKindOfClass:NSClassFromString(@"MTMaterialView")]) legacyWidgetSetMaterialHidden(view, YES);
@@ -187,8 +203,7 @@ static void legacyWidgetUpdatePlatter(UIView *platter) {
 %end
 %end
 
-static void legacyWidgetRefreshTodayList(UIViewController *controller, NSString *reason) {
-    UIView *root = controller.view;
+static void legacyWidgetRefreshTodayList(UIView *root, NSString *controllerName, NSString *reason) {
     if (!root) return;
     NSMutableArray<UIView *> *pending = [NSMutableArray arrayWithObject:root];
     NSUInteger checked = 0, matched = 0;
@@ -205,18 +220,55 @@ static void legacyWidgetRefreshTodayList(UIViewController *controller, NSString 
         [pending addObjectsFromArray:view.subviews];
     }
     LGLog(@"[Widgets] Today list %@ controller=%@ views=%lu platters=%lu", reason,
-          NSStringFromClass(controller.class), (unsigned long)checked, (unsigned long)matched);
+          controllerName ?: @"<scroll>", (unsigned long)checked, (unsigned long)matched);
 }
 
 %group LGLegacyTodayListControllerHooks
 %hook WGWidgetListItemViewController
 - (void)viewDidLayoutSubviews {
     %orig;
-    legacyWidgetRefreshTodayList(self, @"layout");
+    UIViewController *controller = (UIViewController *)self;
+    legacyWidgetRefreshTodayList(controller.view, NSStringFromClass(controller.class), @"layout");
 }
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
-    legacyWidgetRefreshTodayList(self, @"appear");
+    UIViewController *controller = (UIViewController *)self;
+    legacyWidgetRefreshTodayList(controller.view, NSStringFromClass(controller.class), @"appear");
+}
+%end
+%end
+
+%group LGLegacyTodayListViewControllerHooks
+%hook WGWidgetListViewController
+- (void)viewDidLayoutSubviews {
+    %orig;
+    UIViewController *controller = (UIViewController *)self;
+    legacyWidgetRefreshTodayList(controller.view, NSStringFromClass(controller.class), @"list-layout");
+}
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    UIViewController *controller = (UIViewController *)self;
+    legacyWidgetRefreshTodayList(controller.view, NSStringFromClass(controller.class), @"list-appear");
+}
+%end
+%end
+
+%group LGLegacyTodayScrollHooks
+%hook WGWidgetListScrollView
+- (void)layoutSubviews {
+    %orig;
+    UIView *scroll = (UIView *)self;
+    legacyWidgetRefreshTodayList(scroll, NSStringFromClass(scroll.class), @"scroll-layout");
+}
+%end
+%end
+
+%group LGLegacyTodayOldScrollHooks
+%hook _WGWidgetListScrollView
+- (void)layoutSubviews {
+    %orig;
+    UIView *scroll = (UIView *)self;
+    legacyWidgetRefreshTodayList(scroll, NSStringFromClass(scroll.class), @"old-scroll-layout");
 }
 %end
 %end
@@ -438,6 +490,21 @@ static void widgetRefreshFillInTree(UIView *root) {
             LGLog(@"[Widgets] enabled Today list controller hooks class=%@", NSStringFromClass(todayListClass));
         } else {
             LGLog(@"[Widgets] Today list controller class unavailable");
+        }
+        Class todayListV2 = NSClassFromString(@"WGWidgetListViewController");
+        if (todayListV2) {
+            %init(LGLegacyTodayListViewControllerHooks, WGWidgetListViewController = todayListV2);
+            LGLog(@"[Widgets] enabled Today list view controller hooks class=%@", NSStringFromClass(todayListV2));
+        }
+        Class todayScroll = NSClassFromString(@"WGWidgetListScrollView");
+        if (todayScroll) {
+            %init(LGLegacyTodayScrollHooks, WGWidgetListScrollView = todayScroll);
+            LGLog(@"[Widgets] enabled Today scroll hooks class=%@", NSStringFromClass(todayScroll));
+        }
+        Class todayOldScroll = NSClassFromString(@"_WGWidgetListScrollView");
+        if (todayOldScroll) {
+            %init(LGLegacyTodayOldScrollHooks, _WGWidgetListScrollView = todayOldScroll);
+            LGLog(@"[Widgets] enabled Today old-scroll hooks class=%@", NSStringFromClass(todayOldScroll));
         }
         LGLog(@"[Widgets] enabled Today View platter hooks on iOS %ld", (long)version);
         lgObservePreferenceReload(^{

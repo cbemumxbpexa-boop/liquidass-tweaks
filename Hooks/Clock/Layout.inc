@@ -548,7 +548,13 @@ static void LGClockUpdateTime(UIView *timeView) {
         fabs(replacement.renderedWidth - availableWidth) > 1.0 / 64.0 ||
         fabs(replacement.renderedTop - top) > 1.0 / 64.0 || canvasChanged;
     if (textChanged || geometryChanged || artworkMaterialChanged || replacement.renderedWeight != weight || replacement.renderedSoftness != softness) {
-        UIFont *font = LGClockAdaptiveFont(text, availableHeight, availableWidth, screenScale, weight, softness);
+        // Keep the font's design height fixed while the lock screen scrolls.
+        // A shrinking availableHeight must scale the whole glyph uniformly,
+        // not continuously deform the HGHT axis and stretch the clock text.
+        CGFloat fontHeight = (legacy || editor)
+            ? availableHeight
+            : kLGClockMaximumHeight * screenScale;
+        UIFont *font = LGClockAdaptiveFont(text, fontHeight, availableWidth, screenScale, weight, softness);
         NSArray *digitPaths = LGClockGlyphPaths(text, font);
         CGPathRef path = LGClockCreateJoinedPath(digitPaths, NULL);
         CGRect ink = CGPathGetPathBoundingBox(path);
@@ -602,8 +608,14 @@ static void LGClockUpdateTime(UIView *timeView) {
     replacement.transform = CGAffineTransformIdentity;
     CGRect glassRect = LGClockPresentedRect(timeView, dateOwner ?: timeView);
     if (legacy) glassRect.origin.x += (CGRectGetWidth(timeView.bounds) - canvas.width) * 0.5;
-    CGFloat scaleX = glassRect.size.width / timeView.bounds.size.width;
-    CGFloat scaleY = glassRect.size.height / timeView.bounds.size.height;
+    // glassRect is measured from presentationLayer. Dividing it by the model
+    // layer's already-resized bounds double-applies native lock-screen animation
+    // scaling and stretches the replacement clock vertically. Use the same
+    // presentation coordinate space for both sides of the ratio.
+    CALayer *presentedSource = timeView.layer.presentationLayer ?: timeView.layer;
+    CGSize sourceSize = presentedSource ? presentedSource.bounds.size : timeView.bounds.size;
+    CGFloat scaleX = sourceSize.width > 0.5 ? glassRect.size.width / sourceSize.width : 1.0;
+    CGFloat scaleY = sourceSize.height > 0.5 ? glassRect.size.height / sourceSize.height : 1.0;
     replacement.bounds = (CGRect){CGPointZero, canvas};
     replacement.center = CGPointMake(glassRect.origin.x + canvas.width * scaleX * 0.5,
                                      glassRect.origin.y + canvas.height * scaleY * 0.5);

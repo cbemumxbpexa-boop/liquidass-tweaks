@@ -238,8 +238,8 @@ static const LGVibrancyProfile kLGVibrancyProfiles[] = {
     X(Alerts,         "dylv.liquidglass.alerts",        "Alerts",          28.0f / 220.0f, 32.00f,    120.0f, 1.6f, 1.60f, 8.0f, 1.0f,  0.50f, "#FFFFFF66", "#00000066", 1) \
     X(QuickActions,   "dylv.liquidglass.quickaction",   "QuickActions",    0.50f,          16.00f,    96.00f, 2.0f, 1.80f, 1.0f, 1.0f,  1.00f, "#00000000", "#00000000", 2) \
     X(Passcode,       "dylv.liquidglass.passcode",      "Passcode",        0.50f,          28.00f,    96.00f, 2.2f, 1.60f, 1.0f, 1.0f,  1.00f, "#00000000", "#00000000", 2) \
-    X(Clock,          "dylv.liquidglass.clock",         "Clock",           0.00f,          9.000f,    120.0f, 1.4f, 1.60f, 6.0f, 1.0f,  0.00f, "#00000000", "#00000000", 0) \
-    X(ClockEditor,    "dylv.liquidglass.clockeditor",   "Clock",           0.00f,          9.000f,    120.0f, 1.4f, 1.60f, 6.0f, 1.0f,  0.00f, "#00000000", "#00000000", 0) \
+    X(Clock,          "dylv.liquidglass.clock",         "Clock",           0.00f,          9.000f,    120.0f, 1.4f, 1.60f, 0.0f, 1.0f,  0.00f, "#00000000", "#00000000", 0) \
+    X(ClockEditor,    "dylv.liquidglass.clockeditor",   "Clock",           0.00f,          9.000f,    120.0f, 1.4f, 1.60f, 0.0f, 1.0f,  0.00f, "#00000000", "#00000000", 0) \
     X(TextLoupe,      "dylv.liquidglass.textloupe",     "TextLoupe",       0.50f,          10.00f,    108.0f, 2.6f, 1.60f, 6.0f, 1.0f,  0.50f, "#00000000", "#00000000", 8) \
     X(PrefsSlider,    "dylv.liquidglass.prefsslider",   "PrefsSlider",     0.50f,          10.00f,    108.0f, 2.6f, 1.60f, 0.0f, 1.0f,  1.00f, "#00000000", "#00000000", 8) \
     X(PrefsSwitch,    "dylv.liquidglass.prefsswitch",   "PrefsSwitch",     0.50f,          6.000f,    108.0f, 2.6f, 1.60f, 0.0f, 1.0f,  1.00f, "#00000000", "#00000000", 8) \

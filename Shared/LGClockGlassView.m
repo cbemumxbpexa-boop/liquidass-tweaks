@@ -396,7 +396,9 @@ static BOOL LGClockPosterSlots[LG_CLOCK_POSTER_SLOTS];
     _clockColor = clockColor;
     CGFloat hue = 0, saturation = 0, brightness = 0, alpha = 1;
     [clockColor getHue:&hue saturation:&saturation brightness:&brightness alpha:&alpha];
-    _colorTint.backgroundColor = [clockColor colorWithAlphaComponent:alpha * (.15 + .62 * sqrt(MAX(0.0, MIN(1.0, saturation))))];
+    // Keep the clock mostly refracted wallpaper; a strong white wash turns
+    // neutral wallpapers into an opaque gray glyph that hides the glass.
+    _colorTint.backgroundColor = [clockColor colorWithAlphaComponent:alpha * (.04 + .48 * sqrt(MAX(0.0, MIN(1.0, saturation))))];
     LGLog(@"[ClockColor] glass view=%p input=%@ alpha=%.3f saturation=%.3f overlay=%@", self, clockColor, alpha, saturation, _colorTint.backgroundColor);
 }
 
